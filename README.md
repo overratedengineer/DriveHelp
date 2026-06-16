@@ -64,20 +64,34 @@ Open two terminal windows:
 
 ---
 
-## Production Builds
+## Production Deployment
 
-### Backend
-Compile TypeScript and start the JavaScript bundle:
-```bash
-cd backend
-npm run build
-node dist/server.js
-```
+This project contains both the backend and frontend in a monorepo structure. They should be deployed separately.
 
-### Frontend
-Build static assets:
-```bash
-cd frontend
-npm run build
-```
-Upload the generated `dist/` directory to Vercel, Netlify, or Render Static Sites.
+### 1. Backend Deployment (Render Web Service)
+1. Create a new **Web Service** on Render and link it to your GitHub repository.
+2. In the creation form, specify the following configuration settings:
+   * **Root Directory**: `backend` *(This tells Render to run build and start commands inside the backend folder)*
+   * **Runtime**: `Node`
+   * **Build Command**: `npm install && npm run build`
+   * **Start Command**: `npm start`
+3. Under **Advanced Settings**, add your production **Environment Variables**:
+   * `MONGO_URI`: Your MongoDB Atlas connection string.
+   * `JWT_SECRET`: A secure custom token signing key.
+   * `PORT`: *Leave blank* (Render assigns a port automatically; Express & WebSockets will run on it).
+
+### 2. Frontend Deployment (Vercel SPA)
+1. Import your repository into a new Vercel project.
+2. Configure the following settings:
+   * **Framework Preset**: `Vite`
+   * **Root Directory**: `frontend` *(This tells Vercel to run commands inside the frontend folder)*
+   * **Build Command**: `npm run build` (runs `tsc && vite build`)
+   * **Output Directory**: `dist`
+3. Add these **Environment Variables** (Vite replaces them at build time):
+   * `VITE_API_URL`: Your deployed Render API endpoint (e.g., `https://your-backend.onrender.com/api`).
+   * `VITE_WS_URL`: Your deployed Render WebSocket URL (e.g., `wss://your-backend.onrender.com`).
+   
+   > [!IMPORTANT]
+   > Ensure these variables are set in the Vercel dashboard *before* deploying. Vite replaces `import.meta.env` references at build time, so omitting them will result in the app trying to connect to `localhost`.
+4. Click **Deploy**. Vercel will build the frontend, and the custom `vercel.json` will ensure that refreshing the browser on a chatroom route loads correctly.
+
